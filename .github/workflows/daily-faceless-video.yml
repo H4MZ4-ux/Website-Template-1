@@ -3,6 +3,16 @@ on:
   schedule:
     - cron: "0 17 * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/daily-faceless-video.yml"
+      - "social/generate_daily_video.py"
+      - "social/trigger.txt"
+      - "!social/latest.mp4"
+      - "!social/latest.json"
+      - "!social/scene-*.png"
+      - "!social/voice.wav"
 permissions:
   contents: write
 concurrency:
