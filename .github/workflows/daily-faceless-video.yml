@@ -1,0 +1,29 @@
+name: Build free daily Faceless Fortune TikTok
+on:
+  schedule:
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: faceless-fortune-daily-video
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install free rendering tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak fonts-dejavu-core
+          python -m pip install --upgrade pip pillow
+      - name: Render today's original video
+        run: python social/generate_daily_video.py
+      - name: Publish the generated MP4 to the public site repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add social/latest.mp4 social/latest.json
+          git commit -m "Generate daily Faceless Fortune TikTok" || exit 0
+          git push
