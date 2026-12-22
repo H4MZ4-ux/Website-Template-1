@@ -1,12 +1,12 @@
 {
   "date": "2026-12-22",
   "script_number": 8,
-  "title": "A respectful first message",
-  "hook": "Here’s a simple structure that doesn’t feel spammy.",
-  "caption": "Here’s a simple structure that doesn’t feel spammy. Practical system for building a faceless short-form content service. No income guarantees — just skills, process and consistent effort. #FacelessBusiness #VideoEditing #SideHustle #ContentCreator",
+  "title": "A simple first message that doesn’t feel spammy.",
+  "hook": "A simple first message that doesn’t feel spammy.",
+  "caption": "A simple first message that doesn’t feel spammy. Practical system for a faceless short-form content service. No income guarantees — just a clear process. #Faceless #SideHustle #ContentCreator #VideoEditing",
   "video": "latest.mp4",
-  "duration_seconds": 24,
+  "duration_seconds": 22,
   "format": "9:16 MP4",
-  "voice": "eSpeak en-GB synthetic narration",
+  "voice": "eSpeak en-GB (free)",
   "ai_disclosure": true
 }
