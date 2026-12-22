@@ -43,10 +43,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add social/latest.mp4 social/latest.json
           git commit -m "Generate daily Faceless Fortune TikTok" || exit 0
-          git push
+          # Pull any remote changes then push (avoids race condition)
+          git pull --rebase origin main || true
+          git push origin main
 
       - name: Email video + caption to owner
-        if: ${{ success() }}
+        if: ${{ always() }}
         env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           VIDEO_NOTIFY_EMAIL: ${{ secrets.VIDEO_NOTIFY_EMAIL }}
@@ -54,6 +56,11 @@ jobs:
         run: |
           if [ -z "$RESEND_API_KEY" ] || [ -z "$VIDEO_NOTIFY_EMAIL" ]; then
             echo "Skipping email – RESEND_API_KEY or VIDEO_NOTIFY_EMAIL secret not set."
+            exit 0
+          fi
+
+          if [ ! -f social/latest.json ]; then
+            echo "No latest.json found – video may not have been generated."
             exit 0
           fi
 
