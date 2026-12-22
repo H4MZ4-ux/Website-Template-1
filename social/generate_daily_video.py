@@ -1,217 +1,311 @@
+#!/usr/bin/env python3
+"""
+Faceless Fortune – free daily short-form video generator
+Improved free version: faster cuts, stronger hooks, better motion, less flat.
+Still 100% free (Pillow + ffmpeg + eSpeak).
+"""
+
 from datetime import datetime, timezone
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
-import subprocess, json
+import subprocess, json, math, random
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "social"
 OUT.mkdir(exist_ok=True)
 
-# Scripts designed to sell the system while still giving real value.
-# Rotate daily. Keep honest – no income guarantees.
+# High-retention style scripts (short, punchy, hook-first)
 SCRIPTS = [
     {
-        "title": "You don’t need to be an influencer",
-        "hook": "Most faceless advice tells you to grow an audience first.",
-        "body": "There’s another path: sell a useful service. Creators and businesses already have long videos sitting unused. Many need help turning them into short clips. Learn basic editing, make a few samples, and offer a clear package. You don’t need thousands of followers to start conversations.",
-        "cta": "Faceless Fortune is the practical system for this approach."
+        "hook": "You don’t need to show your face to make money online.",
+        "lines": [
+            "Most people think you have to become an influencer.",
+            "There’s another way: sell a useful service.",
+            "Creators already have long videos sitting unused.",
+            "They need short clips. You can make them.",
+            "No big following required. Just skill + outreach."
+        ],
+        "cta": "Faceless Fortune shows you the exact system."
     },
     {
-        "title": "One skill can serve multiple markets",
-        "hook": "You only need one editing skill to start.",
-        "body": "Podcast hosts, coaches, educators and local businesses all need short-form content. Pick one niche first. Learn what they struggle with. Build three samples that match their content. Then start conversations with people who already publish long videos.",
-        "cta": "The system shows you how to choose a lane and package the service."
+        "hook": "Stop building the website first.",
+        "lines": [
+            "A pretty site won’t save a bad offer.",
+            "Find 15 potential customers first.",
+            "Look at what they already post.",
+            "Write one clear way you can help.",
+            "Then make samples and message them."
+        ],
+        "cta": "The system includes the outreach process."
     },
     {
-        "title": "Don’t build the website first",
-        "hook": "A prettier site won’t fix a problem nobody wants solved.",
-        "body": "Before you spend days on branding, find 15–20 potential customers. Look at what they publish. Write down one specific way your editing service could help. Then make samples and reach out. Real conversations beat perfect logos.",
-        "cta": "Faceless Fortune includes the outreach process and message templates."
+        "hook": "One editing skill can serve multiple niches.",
+        "lines": [
+            "Podcasts. Coaches. Educators. Local businesses.",
+            "They all need short-form content.",
+            "Pick one niche to start.",
+            "Make three strong samples.",
+            "Then start conversations."
+        ],
+        "cta": "Clear packages beat vague offers every time."
     },
     {
-        "title": "Price the package clearly",
-        "hook": "Vague offers create awkward conversations.",
-        "body": "State exactly how many videos are included, maximum source length, delivery time, and how revisions work. Clear packages protect both you and the client. Start with one or two simple offers instead of ten complicated ones.",
-        "cta": "The system gives you ready-to-use package and pricing examples."
+        "hook": "Vague offers kill conversations.",
+        "lines": [
+            "Say exactly what they get.",
+            "How many videos. What length. When it’s delivered.",
+            "How revisions work.",
+            "Clear packages feel professional.",
+            "They also protect you."
+        ],
+        "cta": "Ready-to-use packages are inside the system."
     },
     {
-        "title": "Start with tools you already have",
-        "hook": "You don’t need expensive software to test this.",
-        "body": "An editor, a cloud folder and a simple tracker are enough to begin. Make three samples. See whether anyone wants the service. Upgrade tools only when a paid project gives you a real reason.",
-        "cta": "Keep costs low until the process actually works."
+        "hook": "You don’t need expensive software to start.",
+        "lines": [
+            "An editor + cloud folder is enough.",
+            "Make three samples.",
+            "See if anyone actually wants the service.",
+            "Only upgrade tools when money is coming in.",
+            "Keep costs near zero at the beginning."
+        ],
+        "cta": "The system keeps the first version simple."
     },
     {
-        "title": "The beginner trap",
-        "hook": "Watching tutorials is not the same as building a business.",
-        "body": "Learn enough to make a decent sample. Then show it to potential customers and ask for feedback. Improve from real responses instead of endlessly switching ideas or tools.",
-        "cta": "The 30–60 day roadmap forces action instead of more research."
+        "hook": "Watching tutorials is not progress.",
+        "lines": [
+            "Learn just enough to make a decent sample.",
+            "Then show it to real people.",
+            "Get feedback. Improve.",
+            "Action beats another 10 hours of courses.",
+            "Most beginners stay stuck in research mode."
+        ],
+        "cta": "The 30–60 day plan forces real action."
     },
     {
-        "title": "Where to find your first clients",
-        "hook": "I’d start looking here.",
-        "body": "Search for smaller podcasts, educators and coaches who already publish long videos but rarely post short clips. Record one specific observation about their content before you message them. Personal beats generic every time.",
-        "cta": "Faceless Fortune includes prospecting steps and message frameworks."
+        "hook": "Here’s where I’d look for the first clients.",
+        "lines": [
+            "Smaller podcasts and educators.",
+            "People who already post long videos.",
+            "But almost never post short clips.",
+            "Leave one specific observation.",
+            "Then offer a short sample."
+        ],
+        "cta": "Personal messages beat generic ones."
     },
     {
-        "title": "A respectful first message",
-        "hook": "Here’s a simple structure that doesn’t feel spammy.",
-        "body": "Mention one real detail from their content. Explain the service in one clear sentence. Ask if they’d like to see a short sample. Keep it personal. Respect a decline or opt-out immediately.",
-        "cta": "Templates are included so you can adapt them quickly."
+        "hook": "A simple first message that doesn’t feel spammy.",
+        "lines": [
+            "Mention one real detail from their content.",
+            "Explain the service in one sentence.",
+            "Ask if they’d like a short sample.",
+            "Keep it human. Keep it short.",
+            "Respect a no immediately."
+        ],
+        "cta": "Templates are included so you can move fast."
     },
     {
-        "title": "Recurring work is the goal",
-        "hook": "A one-off project can become monthly income.",
-        "body": "After delivering good work, ask whether the client needs clips every month. Only offer a workload you can reliably fulfil. Consistency builds trust faster than big one-time promises.",
-        "cta": "The system covers both one-off and monthly package structures."
+        "hook": "One-off projects can become monthly income.",
+        "lines": [
+            "Deliver good work first.",
+            "Then ask if they need clips every month.",
+            "Only offer what you can reliably do.",
+            "Consistency builds trust.",
+            "Recurring clients change the game."
+        ],
+        "cta": "Both one-off and monthly structures are covered."
     },
     {
-        "title": "No reply isn’t a verdict",
-        "hook": "Five unanswered messages do not prove the idea is bad.",
-        "body": "Review whether the prospect is a good fit, whether your message was relevant, and whether your sample is strong enough. Improve the approach. Stop contacting people who don’t want messages.",
-        "cta": "Track everything so you can see what actually moves the needle."
+        "hook": "No reply doesn’t mean the idea is dead.",
+        "lines": [
+            "Most messages get ignored. That’s normal.",
+            "Check if the prospect was a good fit.",
+            "Check if your sample was strong enough.",
+            "Improve and keep going.",
+            "Stop messaging people who said no."
+        ],
+        "cta": "Track everything so you can see real progress."
     },
     {
-        "title": "Income claims need honesty",
-        "hook": "No guide can promise you a specific income in 30 days.",
-        "body": "A real service business takes skill, customer demand and consistent effort. Improve the offer, find suitable prospects, and deliver reliably. Track actual collected revenue — not hopeful projections.",
+        "hook": "No system can promise you money in 30 days.",
+        "lines": [
+            "Anyone who does is lying.",
+            "Real results come from skill + demand + effort.",
+            "Improve the offer.",
+            "Talk to real people.",
+            "Deliver reliably. Track actual revenue."
+        ],
         "cta": "Faceless Fortune is a system, not a guarantee."
     },
     {
-        "title": "What to set up first",
-        "hook": "If I started from zero today, I’d keep it simple.",
-        "body": "One niche. One clear service package. Three portfolio samples. A prospect tracker. A payment method. A delivery checklist. Add automation and fancy tools only after the manual process works.",
-        "cta": "That’s exactly what the Faceless Fortune system is built around."
+        "hook": "If I started from zero today, I’d do this.",
+        "lines": [
+            "One niche. One clear package.",
+            "Three portfolio samples.",
+            "A simple tracker.",
+            "A way to get paid.",
+            "Then talk to people every day."
+        ],
+        "cta": "That’s the exact structure inside the system."
     },
 ]
 
-def get_font(size, bold=False):
+def font(size, bold=False):
     path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     return ImageFont.truetype(path, size)
 
-def wrap_text(draw, text, font, max_width):
-    lines = []
-    line = ""
-    for word in text.split():
-        test = (line + " " + word).strip()
-        if draw.textbbox((0, 0), test, font=font)[2] <= max_width:
-            line = test
+def wrap(draw, text, fnt, max_w):
+    words = text.split()
+    lines, cur = [], ""
+    for w in words:
+        test = (cur + " " + w).strip()
+        if draw.textbbox((0, 0), test, font=fnt)[2] <= max_w:
+            cur = test
         else:
-            if line:
-                lines.append(line)
-            line = word
-    if line:
-        lines.append(line)
+            if cur:
+                lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
     return lines
 
-def make_card(path, label, heading, body, num):
-    im = Image.new("RGB", (720, 1280), (14, 14, 13))
+def make_scene(path, label, main_text, sub_text, scene_idx, total):
+    W, H = 720, 1280
+    im = Image.new("RGB", (W, H), (12, 12, 11))
     d = ImageDraw.Draw(im)
 
-    # subtle decorative circles
-    d.ellipse((480, -160, 850, 210), outline=(64, 53, 34), width=2)
-    d.ellipse((-240, 930, 220, 1390), outline=(48, 42, 31), width=2)
+    # Dark premium background with subtle gold accents
+    for i in range(0, H, 4):
+        shade = 12 + int(6 * math.sin(i / 90 + scene_idx))
+        d.line([(0, i), (W, i)], fill=(shade, shade, shade - 1))
 
-    # brand
-    d.text((64, 68), "F  FACELESS FORTUNE", font=get_font(24, True), fill=(219, 199, 157))
-    d.line((64, 125, 656, 125), fill=(100, 82, 51), width=2)
+    # Top gold line
+    d.rectangle([0, 0, W, 6], fill=(197, 166, 107))
 
-    # label
-    d.text((64, 180), label.upper(), font=get_font(20, True), fill=(174, 153, 111))
+    # Brand
+    d.text((40, 40), "FACELESS FORTUNE", font=font(22, True), fill=(197, 166, 107))
 
-    # heading
-    y = 270
-    for line in wrap_text(d, heading, get_font(44, True), 590):
-        d.text((64, y), line, font=get_font(44, True), fill=(244, 240, 229))
-        y += 58
+    # Label (HOOK / POINT / CTA)
+    d.text((40, 90), label.upper(), font=font(18, True), fill=(174, 153, 111))
 
-    d.line((64, y + 20, 164, y + 20), fill=(191, 161, 103), width=4)
-    y += 70
+    # Big main text
+    y = 200
+    main_font = font(46, True)
+    for line in wrap(d, main_text, main_font, 640):
+        d.text((40, y), line, font=main_font, fill=(245, 242, 235))
+        y += 62
 
-    # body
-    for line in wrap_text(d, body, get_font(28), 570):
-        d.text((64, y), line, font=get_font(28), fill=(207, 205, 195))
-        y += 42
+    # Accent bar
+    d.rectangle([40, y + 20, 120, y + 26], fill=(197, 166, 107))
 
-    # footer
-    d.text((64, 1150), f"FIELD NOTE / {num:02d}", font=get_font(18, True), fill=(133, 123, 101))
-    d.text((64, 1190), "LEARN THE SKILL. BUILD THE SYSTEM.", font=get_font(16), fill=(119, 118, 109))
+    # Supporting text
+    y += 60
+    sub_font = font(28)
+    for line in wrap(d, sub_text, sub_font, 630):
+        d.text((40, y), line, font=sub_font, fill=(190, 186, 175))
+        y += 40
 
-    im.save(path)
+    # Progress dots at bottom
+    dot_y = 1180
+    start_x = (W - (total * 28)) // 2
+    for i in range(total):
+        color = (197, 166, 107) if i == scene_idx else (60, 55, 48)
+        d.ellipse([start_x + i * 28, dot_y, start_x + i * 28 + 14, dot_y + 14], fill=color)
 
-# Pick today’s script
+    # Bottom tagline
+    d.text((40, 1220), "NO FACE. REAL SYSTEM.", font=font(16, True), fill=(120, 115, 105))
+
+    im.save(path, quality=95)
+
+# ---------- pick today’s script ----------
 now = datetime.now(timezone.utc)
 n = (now.timetuple().tm_yday - 1) % len(SCRIPTS)
 script = SCRIPTS[n]
 
-title = script["title"]
 hook = script["hook"]
-body = script["body"]
+lines = script["lines"]
 cta = script["cta"]
 
-# Four scenes
+# Build 6 short scenes for faster pacing
 scenes = [
-    ("THE HOOK", title, hook),
-    ("THE REALITY", "A real problem is the starting point.", body[:180] + "…" if len(body) > 180 else body),
-    ("THE APPROACH", "Keep the first version simple.", "One niche. Clear packages. Real samples. Personal outreach. Improve from feedback instead of theory."),
-    ("NEXT STEP", "Ready for a structured system?", cta + " Link in bio / Faceless Fortune."),
+    ("HOOK", hook, lines[0] if lines else ""),
+    ("REALITY", lines[0] if len(lines) > 0 else "", lines[1] if len(lines) > 1 else ""),
+    ("TRUTH", lines[1] if len(lines) > 1 else "", lines[2] if len(lines) > 2 else ""),
+    ("MOVE", lines[2] if len(lines) > 2 else "", lines[3] if len(lines) > 3 else ""),
+    ("ACTION", lines[3] if len(lines) > 3 else "", lines[4] if len(lines) > 4 else ""),
+    ("NEXT", cta, "Link in bio · Faceless Fortune"),
 ]
 
-for i, (label, heading, text) in enumerate(scenes):
-    make_card(OUT / f"scene-{i+1}.png", label, heading, text, n + 1)
+# Generate scene images
+for i, (label, main, sub) in enumerate(scenes):
+    make_scene(OUT / f"scene-{i+1}.png", label, main, sub, i, len(scenes))
 
-# Voiceover – full spoken script
-voice_text = f"{hook} {body} {cta}"
+# Better free voice settings (faster + slightly less flat)
+full_voice = f"{hook}. {' '.join(lines)}. {cta}"
 wav = OUT / "voice.wav"
-subprocess.run(
-    ["espeak", "-v", "en-gb", "-s", "148", "-p", "40", "-a", "160", "-w", str(wav), voice_text],
-    check=True
-)
 
-# Build video
+# eSpeak with more energetic settings
+subprocess.run([
+    "espeak", "-v", "en-gb+f3",   # slightly different voice
+    "-s", "165",                  # faster
+    "-p", "48",                   # pitch
+    "-a", "180",                  # volume
+    "-g", "6",                    # small gap between words
+    "-w", str(wav),
+    full_voice
+], check=True)
+
+# Build video – faster cuts (≈3.6s per scene → ~22s total)
 video = OUT / "latest.mp4"
+duration_per = 3.7
 cmd = ["ffmpeg", "-y"]
-for i in range(4):
-    cmd += ["-loop", "1", "-framerate", "24", "-t", "6", "-i", str(OUT / f"scene-{i+1}.png")]
+
+for i in range(len(scenes)):
+    cmd += ["-loop", "1", "-framerate", "30", "-t", str(duration_per), "-i", str(OUT / f"scene-{i+1}.png")]
 cmd += ["-i", str(wav)]
 
-filters = [
-    f"[{i}:v]scale=720:1280,zoompan=z='min(zoom+0.00035,1.035)':d=144:s=720x1280:fps=24,setsar=1[v{i}]"
-    for i in range(4)
-]
-filters += [
-    "[v0][v1][v2][v3]concat=n=4:v=1:a=0,format=yuv420p[v]",
-    "[4:a]apad=pad_dur=3,atrim=0:24,volume=1[a]"
-]
+# Stronger zoom + slight pan for more energy
+filters = []
+for i in range(len(scenes)):
+    # progressive zoom + tiny horizontal movement
+    filters.append(
+        f"[{i}:v]scale=780:1380,zoompan=z='min(zoom+0.0009,1.08)':x='iw/2-(iw/zoom/2)+10*sin(on/40)':y='ih/2-(ih/zoom/2)':d=111:s=720x1280:fps=30,setsar=1[v{i}]"
+    )
+
+v_concat = "".join(f"[v{i}]" for i in range(len(scenes)))
+filters.append(f"{v_concat}concat=n={len(scenes)}:v=1:a=0,format=yuv420p[v]")
+filters.append(f"[{len(scenes)}:a]apad=pad_dur=2,atrim=0:{duration_per * len(scenes)},volume=1.15[a]")
 
 cmd += [
     "-filter_complex", ";".join(filters),
     "-map", "[v]", "-map", "[a]",
-    "-t", "24", "-r", "24",
-    "-c:v", "libx264", "-preset", "veryfast",
-    "-b:v", "850k", "-maxrate", "1000k", "-bufsize", "1700k",
+    "-t", str(duration_per * len(scenes)),
+    "-r", "30",
+    "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
     "-c:a", "aac", "-b:a", "128k",
     "-movflags", "+faststart",
     str(video)
 ]
+
 subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 caption = (
     f"{hook} "
-    f"Practical system for building a faceless short-form content service. "
-    f"No income guarantees — just skills, process and consistent effort. "
-    f"#FacelessBusiness #VideoEditing #SideHustle #ContentCreator"
+    f"Practical system for a faceless short-form content service. "
+    f"No income guarantees — just a clear process. "
+    f"#Faceless #SideHustle #ContentCreator #VideoEditing"
 )
 
 manifest = {
     "date": now.strftime("%Y-%m-%d"),
     "script_number": n + 1,
-    "title": title,
+    "title": hook,
     "hook": hook,
     "caption": caption,
     "video": "latest.mp4",
-    "duration_seconds": 24,
+    "duration_seconds": round(duration_per * len(scenes)),
     "format": "9:16 MP4",
-    "voice": "eSpeak en-GB synthetic narration",
+    "voice": "eSpeak en-GB (free)",
     "ai_disclosure": True
 }
 (OUT / "latest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
