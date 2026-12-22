@@ -1,8 +1,9 @@
 name: Build free daily Faceless Fortune TikTok
+
 on:
   schedule:
-    - cron: "0 17 * * *"
-  workflow_dispatch:
+    - cron: "0 17 * * *"   # 17:00 UTC every day
+  workflow_dispatch:        # allow manual runs
   push:
     branches: [main]
     paths:
@@ -13,23 +14,29 @@ on:
       - "!social/latest.json"
       - "!social/scene-*.png"
       - "!social/voice.wav"
+
 permissions:
   contents: write
+
 concurrency:
   group: faceless-fortune-daily-video
   cancel-in-progress: false
+
 jobs:
   render:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Install free rendering tools
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak fonts-dejavu-core
           python -m pip install --upgrade pip pillow
+
       - name: Render today's original video
         run: python social/generate_daily_video.py
+
       - name: Publish the generated MP4 to the public site repository
         run: |
           git config user.name "github-actions[bot]"
@@ -37,3 +44,42 @@ jobs:
           git add social/latest.mp4 social/latest.json
           git commit -m "Generate daily Faceless Fortune TikTok" || exit 0
           git push
+
+      - name: Email video + caption to owner
+        if: ${{ success() }}
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          VIDEO_NOTIFY_EMAIL: ${{ secrets.VIDEO_NOTIFY_EMAIL }}
+          DELIVERY_FROM: ${{ secrets.DELIVERY_FROM }}
+        run: |
+          if [ -z "$RESEND_API_KEY" ] || [ -z "$VIDEO_NOTIFY_EMAIL" ]; then
+            echo "Skipping email – RESEND_API_KEY or VIDEO_NOTIFY_EMAIL secret not set."
+            exit 0
+          fi
+
+          # Read the generated caption
+          CAPTION=$(python3 -c "import json; print(json.load(open('social/latest.json'))['caption'])")
+          TITLE=$(python3 -c "import json; print(json.load(open('social/latest.json'))['title'])")
+          DATE=$(python3 -c "import json; print(json.load(open('social/latest.json'))['date'])")
+
+          # Direct download link (public repo)
+          VIDEO_URL="https://raw.githubusercontent.com/H4MZ4-ux/Website-Template-1/main/social/latest.mp4"
+
+          FROM_ADDRESS="${DELIVERY_FROM:-Faceless Fortune <onboarding@resend.dev>}"
+
+          # Build a simple HTML email
+          cat > /tmp/email.json << EOF
+          {
+            "from": "$FROM_ADDRESS",
+            "to": ["$VIDEO_NOTIFY_EMAIL"],
+            "subject": "Faceless Fortune daily video ready – $DATE",
+            "html": "<p><strong>Today's video is ready.</strong></p><p><b>Title:</b> $TITLE</p><p><b>Caption (copy & paste):</b><br><br>$CAPTION</p><p><a href=\"$VIDEO_URL\">Download the video (MP4)</a></p><p style=\"color:#888;font-size:12px\">This link points to the latest video in your GitHub repo. Just download → upload to TikTok / Reels / Shorts.</p>"
+          }
+          EOF
+
+          curl -s -X POST https://api.resend.com/emails \
+            -H "Authorization: Bearer $RESEND_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d @/tmp/email.json
+
+          echo "Email sent to $VIDEO_NOTIFY_EMAIL"
