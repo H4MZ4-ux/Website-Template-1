@@ -1,100 +1,20 @@
 name: Build free daily Faceless Fortune TikTok
 
+# DISABLED – generation turned off until a better approach is decided
 on:
-  schedule:
-    - cron: "0 17 * * *"   # 17:00 UTC every day
-  workflow_dispatch:        # allow manual runs
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/daily-faceless-video.yml"
-      - "social/generate_daily_video.py"
-      - "social/trigger.txt"
-      - "!social/latest.mp4"
-      - "!social/latest.json"
-      - "!social/scene-*.png"
-      - "!social/voice.wav"
+  workflow_dispatch:   # manual only (no schedule)
+  # schedule removed
 
 permissions:
   contents: write
 
 concurrency:
   group: faceless-fortune-daily-video
-  cancel-in-progress: true   # only one run at a time
+  cancel-in-progress: true
 
 jobs:
   render:
     runs-on: ubuntu-latest
+    if: false   # hard disable – nothing runs even on manual trigger
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Install free rendering tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak fonts-dejavu-core
-          python -m pip install --upgrade pip pillow
-
-      - name: Render today's original video
-        run: python social/generate_daily_video.py
-
-      - name: Publish the generated MP4 to the public site repository
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          # Always take the newly generated video (binary, no merge)
-          git fetch origin main
-          git reset --soft origin/main
-          git add social/latest.mp4 social/latest.json
-          git commit -m "Generate daily Faceless Fortune TikTok" || exit 0
-          git push --force-with-lease origin HEAD:main
-
-      - name: Email video + caption to owner
-        if: ${{ always() }}
-        env:
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          VIDEO_NOTIFY_EMAIL: ${{ secrets.VIDEO_NOTIFY_EMAIL }}
-          DELIVERY_FROM: ${{ secrets.DELIVERY_FROM }}
-        run: |
-          if [ -z "$RESEND_API_KEY" ] || [ -z "$VIDEO_NOTIFY_EMAIL" ]; then
-            echo "Skipping email – RESEND_API_KEY or VIDEO_NOTIFY_EMAIL secret not set."
-            exit 0
-          fi
-
-          if [ ! -f social/latest.json ]; then
-            echo "No latest.json found – video may not have been generated."
-            exit 0
-          fi
-
-          CAPTION=$(python3 -c "import json; print(json.load(open('social/latest.json'))['caption'])")
-          TITLE=$(python3 -c "import json; print(json.load(open('social/latest.json'))['title'])")
-          DATE=$(python3 -c "import json; print(json.load(open('social/latest.json'))['date'])")
-
-          VIDEO_URL="https://raw.githubusercontent.com/H4MZ4-ux/Website-Template-1/main/social/latest.mp4"
-
-          FROM_ADDRESS="${DELIVERY_FROM:-Faceless Fortune <onboarding@resend.dev>}"
-
-          cat > /tmp/email.json << EOF
-          {
-            "from": "$FROM_ADDRESS",
-            "to": ["$VIDEO_NOTIFY_EMAIL"],
-            "subject": "Faceless Fortune daily video ready – $DATE",
-            "html": "<p><strong>Today's video is ready.</strong></p><p><b>Title:</b> $TITLE</p><p><b>Caption (copy \u0026 paste):</b><br><br>$CAPTION</p><p><a href=\"$VIDEO_URL\">Download the video (MP4)</a></p><p style=\"color:#888;font-size:12px\">Just download → upload to TikTok / Reels / Shorts.</p>"
-          }
-          EOF
-
-          RESPONSE=$(curl -s -X POST https://api.resend.com/emails \
-            -H "Authorization: Bearer $RESEND_API_KEY" \
-            -H "Content-Type: application/json" \
-            -d @/tmp/email.json)
-
-          echo "$RESPONSE"
-
-          if echo "$RESPONSE" | grep -q '"id"'; then
-            echo "Email sent successfully to $VIDEO_NOTIFY_EMAIL"
-          else
-            echo "Email failed. Common cause: Resend only allows sending to the account owner email until a domain is verified."
-            echo "Account owner appears to be: hmrulez500@hotmail.com"
-            echo "Either set VIDEO_NOTIFY_EMAIL to that address, or verify a domain at resend.com/domains and set DELIVERY_FROM."
-            exit 1
-          fi
+      - run: echo "Video generation is currently disabled."
